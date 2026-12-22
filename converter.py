@@ -1,5 +1,4 @@
 import logging
-import math
 import os
 import tempfile
 
@@ -9,6 +8,7 @@ logger = logging.getLogger(__name__)
 
 A4_W, A4_H = 595.28, 841.89
 GRIDS = {2: (1, 2), 6: (2, 3), 8: (2, 4)}
+SUPPORTED_MODES = (1, 2, 6, 8)
 
 
 class ConversionError(Exception):
@@ -29,6 +29,21 @@ def _page_path(file):
     return str(file)
 
 
+def _open_checked(path, password=None):
+    doc = fitz.open(path)
+    try:
+        if doc.is_encrypted:
+            ok = doc.authenticate(password or "")
+            if not ok:
+                raise ConversionError("암호화된 PDF입니다. 올바른 비밀번호가 필요합니다.")
+        if doc.page_count == 0:
+            raise ConversionError("슬라이드가 없습니다")
+    except Exception:
+        doc.close()
+        raise
+    return doc
+
+
 def convert(
     input_path,
     output_path,
@@ -40,19 +55,17 @@ def convert(
     password=None,
 ):
     input_path = _page_path(input_path)
-    if n_per_page not in GRIDS:
-        raise ValueError(f"지원하지 않는 모드입니다: {n_per_page} (2, 6 또는 8)")
+    if n_per_page not in SUPPORTED_MODES:
+        raise ValueError(f"지원하지 않는 모드입니다: {n_per_page} (1, 2, 6 또는 8)")
+    if n_per_page == 1:
+        # 원본 그대로: 페이지 크기를 유지한 채 한 장씩 그대로 옮깁니다.
+        if not (border and show_numbers):
+            logger.debug("1장 모드는 원본 그대로 유지하므로 테두리/번호 옵션을 적용하지 않습니다.")
+        return merge_pdfs([input_path], output_path, password=password)
 
-    src = fitz.open(input_path)
+    src = _open_checked(input_path, password=password)
     out = None
     try:
-        if src.is_encrypted:
-            ok = src.authenticate(password or "")
-            if not ok:
-                raise ConversionError("암호화된 PDF입니다. 올바른 비밀번호가 필요합니다.")
-        if src.page_count == 0:
-            raise ConversionError("슬라이드가 없습니다")
-
         try:
             first = src[0]
             if first.rect.height > first.rect.width:
@@ -114,26 +127,51 @@ def convert(
                             color=(0.35, 0.35, 0.35),
                         )
 
-            if total > 200:
-                fd, tmp_path = tempfile.mkstemp(suffix=".pdf")
-                os.close(fd)
-                try:
-                    out.save(tmp_path, garbage=4, deflate=True)
-                    out.close()
-                    out = None
-                    os.replace(tmp_path, output_path)
-                finally:
-                    if os.path.exists(tmp_path):
-                        try:
-                            os.remove(tmp_path)
-                        except OSError:
-                            pass
-            else:
-                out.save(output_path, garbage=4, deflate=True)
+            _save_pdf(out, total, output_path)
         finally:
             if out is not None:
                 out.close()
     finally:
         src.close()
+
+    return output_path
+
+
+def _save_pdf(out, total, output_path):
+    if total > 200:
+        fd, tmp_path = tempfile.mkstemp(suffix=".pdf")
+        os.close(fd)
+        try:
+            out.save(tmp_path, garbage=4, deflate=True)
+            os.replace(tmp_path, output_path)
+        finally:
+            if os.path.exists(tmp_path):
+                try:
+                    os.remove(tmp_path)
+                except OSError:
+                    pass
+    else:
+        out.save(output_path, garbage=4, deflate=True)
+
+
+def merge_pdfs(input_paths, output_path, password=None):
+    """여러 PDF의 페이지를 순서대로 그대로 이어 붙입니다 (크기 유지)."""
+    paths = [_page_path(p) for p in input_paths]
+    if not paths:
+        raise ConversionError("합칠 PDF가 없습니다")
+
+    merged = fitz.open()
+    try:
+        total = 0
+        for path in paths:
+            doc = _open_checked(path, password=password)
+            try:
+                merged.insert_pdf(doc)
+                total += doc.page_count
+            finally:
+                doc.close()
+        _save_pdf(merged, total, output_path)
+    finally:
+        merged.close()
 
     return output_path

@@ -30,10 +30,11 @@ convert("in.pdf", "out.pdf", n_per_page=6)
 
 ## 옵션
 
-- `n_per_page`: 2, 6 또는 8
+- `n_per_page`: 1(원본 그대로 이어 붙이기), 2, 6 또는 8
+- `merge_pdfs`: 여러 PDF를 순서대로 이어 붙이기
 - `margin_mm`, `gutter_mm`: 여백/간격(mm)
-- `border`: 슬라이드 테두리
-- `show_numbers`: 원본 페이지 번호 표시
+- `border`: 슬라이드 테두리 (1장 모드에서는 미적용)
+- `show_numbers`: 원본 페이지 번호 표시 (1장 모드에서는 미적용)
 
 ## 테스트
 

@@ -5,7 +5,7 @@ import zipfile
 
 import gradio as gr
 
-from converter import convert
+from converter import convert, merge_pdfs
 
 
 def _path(file):
@@ -33,14 +33,14 @@ def run(files, mode, border, numbers, fmt):
         raise gr.Error("PDF 파일을 업로드해주세요.")
 
     mode_str = str(mode)
-    if mode_str.startswith("2"):
+    if mode_str.startswith("1"):
+        n = 1
+    elif mode_str.startswith("2"):
         n = 2
     elif mode_str.startswith("6"):
         n = 6
-    elif mode_str.startswith("8"):
-        n = 8
     else:
-        n = 6
+        n = 8
     out_dir = os.path.join(tempfile.gettempdir(), f"handout_{uuid.uuid4().hex}")
     os.makedirs(out_dir, exist_ok=True)
 
@@ -56,12 +56,18 @@ def run(files, mode, border, numbers, fmt):
         convert(src, out, n_per_page=n, border=border, show_numbers=numbers)
         outputs.append(out)
 
-    if str(fmt).startswith("ZIP") or str(fmt).lower() == "zip":
+    fmt_str = str(fmt).strip()
+    if fmt_str.lower() == "zip" or "zip" in fmt_str.lower():
         zip_path = os.path.join(out_dir, "handout.zip")
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
             for p in outputs:
                 zf.write(p, os.path.basename(p))
         return zip_path
+
+    if fmt_str.lower() == "merge" or "합치기" in fmt_str:
+        merged_path = os.path.join(out_dir, "handout_merged.pdf")
+        merge_pdfs(outputs, merged_path)
+        return merged_path
 
     return outputs
 
@@ -298,7 +304,7 @@ with gr.Blocks(title="PDF Handout Converter") as demo:
                 file_types=[".pdf"],
             )
             mode = gr.Radio(
-                ["2장 (위/아래)", "6장 (2×3)", "8장 (2×4)"],
+                ["1장 (원본 그대로)", "2장 (위/아래)", "6장 (2×3)", "8장 (2×4)"],
                 value="8장 (2×4)",
                 label="배치",
             )
@@ -306,7 +312,7 @@ with gr.Blocks(title="PDF Handout Converter") as demo:
                 border = gr.Checkbox(True, label="슬라이드 테두리")
                 numbers = gr.Checkbox(True, label="원본 페이지 번호 표시")
             fmt = gr.Radio(
-                ["개별 파일", "ZIP 압축"],
+                ["개별 파일", "ZIP 압축", "하나로 합치기"],
                 value="개별 파일",
                 label="다운로드 방식",
             )
@@ -317,7 +323,9 @@ with gr.Blocks(title="PDF Handout Converter") as demo:
             out = gr.File(label="변환된 PDF", file_count="multiple")
             gr.HTML(
                 '<p class="note">변환을 실행하면 결과 파일이 이곳에 표시됩니다. '
-                'ZIP 압축을 선택하면 단일 압축 파일로 받을 수 있습니다.</p>'
+                'ZIP 압축을 선택하면 단일 압축 파일로, 하나로 합치기를 선택하면 입력한 순서대로 '
+                '이어 붙인 PDF 하나로 받을 수 있습니다. 1장(원본 그대로) 모드는 페이지 크기를 '
+                '바꾸지 않고 원본 그대로 이어 붙입니다.</p>'
             )
 
     gr.HTML(

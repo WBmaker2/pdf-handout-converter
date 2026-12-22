@@ -19,8 +19,29 @@
     .card { border:1px solid var(--ink); padding:20px; background:var(--paper-2); }
     label { display:block; font-weight:600; margin:14px 0 6px; font-size:.9rem; text-transform:uppercase; letter-spacing:.04em; }
     input[type=file], select { width:100%; padding:10px; border:1px solid var(--ink); background:var(--paper); }
+    select { border-radius:0; font:inherit; }
     .row { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
     .row label { margin:0; text-transform:none; letter-spacing:0; font-weight:500; }
+    .row label.is-disabled { opacity:.4; }
+    .hint { margin:8px 0 0; font-size:.85rem; color:var(--muted); }
+    .dropzone {
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+      min-height:150px; padding:20px; border:2px dashed var(--ink); background:var(--paper);
+      text-align:center; cursor:pointer; user-select:none;
+      transition:border-color .18s ease, background .18s ease, color .18s ease;
+    }
+    .dropzone:hover, .dropzone:focus-visible { border-color:var(--spot); background:#FBF8F3; }
+    .dropzone.is-dragover { border-color:var(--spot); background:#FAD7D4; }
+    .dropzone__input { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+    .dropzone__icon { width:32px; height:32px; color:var(--spot); }
+    .dropzone__icon path { fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:square; stroke-linejoin:miter; }
+    .dropzone.is-dragover .dropzone__icon { transform:translateY(3px); }
+    .dropzone__title { font-weight:700; }
+    .dropzone__hint { font-size:.85rem; color:var(--muted); }
+    .file-actions { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:10px; }
+    .file-count { font-size:.85rem; color:var(--muted); }
+    .btn-quiet { margin:0; padding:8px 12px; background:transparent; color:var(--ink); border:1px solid var(--ink); font-weight:600; cursor:pointer; text-transform:none; letter-spacing:0; }
+    .btn-quiet:hover { background:var(--paper); border-color:var(--spot); color:var(--spot); }
     button { margin-top:20px; padding:14px 24px; background:var(--ink); color:var(--paper); border:2px solid var(--ink); font-weight:700; cursor:pointer; text-transform:uppercase; letter-spacing:.04em; }
     button:hover { background:var(--spot); border-color:var(--spot); }
     button:disabled { opacity:.5; cursor:wait; }
@@ -29,6 +50,18 @@
     .err { color:#9b1c1c; }
     ul { color:var(--muted); }
     code { background:#EFEAE0; padding:2px 6px; }
+    .site-footer { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-top:56px; padding-top:18px; border-top:1px solid var(--line); font-size:.85rem; color:var(--muted); }
+    .site-footer .btn-quiet { margin:0; padding:6px 12px; font-size:.85rem; }
+    .modal[hidden] { display:none; }
+    .modal { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:20px; }
+    .modal__backdrop { position:absolute; inset:0; background:rgba(14,14,14,.55); }
+    .modal__panel { position:relative; width:min(640px,100%); max-height:min(80vh,720px); display:flex; flex-direction:column; border:2px solid var(--ink); background:var(--paper); }
+    .modal__head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 20px; border-bottom:1px solid var(--ink); }
+    .modal__head h2 { margin:0; font-size:1.25rem; }
+    .modal__body { padding:8px 20px 20px; overflow-y:auto; }
+    .modal__body h3 { margin:18px 0 6px; font-size:.95rem; letter-spacing:.02em; }
+    .modal__body ul { margin:0; padding-left:18px; }
+    .modal__body li { margin:4px 0; font-size:.9rem; }
   </style>
 </head>
 <body>
@@ -40,18 +73,30 @@
       <div class="card">
         <h2>입력 &amp; 옵션</h2>
         <label for="files">PDF 파일 (여러 번 추가 가능)</label>
-        <input id="files" type="file" multiple accept="application/pdf" />
+        <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="PDF 파일을 여기에 드래그하거나 클릭해서 추가">
+          <input id="files" class="dropzone__input" type="file" multiple accept="application/pdf,.pdf" tabindex="-1" />
+          <svg class="dropzone__icon" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M16 4 V20 M9 13 L16 20 L23 13 M5 27 H27" />
+          </svg>
+          <span class="dropzone__title">PDF 파일을 여기에 드래그하세요</span>
+          <span class="dropzone__hint">한 번에 여러 개를 끌어다 놓거나 클릭해서 선택할 수 있습니다</span>
+        </div>
         <ul id="fileList" style="list-style:none; padding:0; margin:12px 0 0; display:flex; flex-direction:column; gap:8px;"></ul>
-        <button type="button" id="clearFiles" style="margin-top:8px; padding:8px 12px; background:transparent; color:var(--ink); border:1px solid var(--ink); cursor:pointer;">목록 비우기</button>
+        <div class="file-actions">
+          <span id="fileCount" class="file-count">선택된 파일 없음</span>
+          <button type="button" id="clearFiles" class="btn-quiet">목록 비우기</button>
+        </div>
 
         <label for="mode">배치</label>
         <select id="mode">
+          <option value="1">1장 (원본 그대로)</option>
           <option value="2">2장 (위/아래)</option>
           <option value="6">6장 (2×3)</option>
           <option value="8" selected>8장 (2×4)</option>
         </select>
+        <p id="singleNote" class="hint" hidden>1장 모드는 페이지 크기와 내용을 원본 그대로 유지해 이어 붙입니다. 테두리·페이지 번호는 적용되지 않습니다.</p>
 
-        <div class="row">
+        <div class="row" id="layoutOptions">
           <label><input id="border" type="checkbox" checked /> 슬라이드 테두리</label>
           <label><input id="numbers" type="checkbox" checked /> 원본 페이지 번호</label>
         </div>
@@ -60,7 +105,7 @@
         <select id="fmt">
           <option value="individual">개별 파일</option>
           <option value="zip">ZIP 압축</option>
-          <option value="merge">하나로 합치기 (순서 지정)</option>
+          <option value="merge">하나로 합치기 (순서대로 이어 붙이기)</option>
         </select>
 
         <button id="convert">변환하기</button>
@@ -69,14 +114,16 @@
         <div id="orderSection" style="display:none; margin-top:16px;">
           <h3 style="margin:0 0 8px; font-size:1rem;">결과 순서 조정</h3>
           <ul id="orderList" style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:8px;"></ul>
-          <p class="note" style="margin-top:8px;">항목을 드래그해 순서를 바꾸세요. '하나로 합치기' 선택 시 이 순서로 합칩니다.</p>
+          <p class="note" style="margin-top:8px;">항목을 드래그해 순서를 바꾸세요. '하나로 합치기' 선택 시 이 순서대로 합칩니다.</p>
         </div>
       </div>
 
       <div class="card">
         <h2>안내</h2>
         <ul>
-          <li>여백 10mm, 간격 6mm 고정</li>
+          <li>2·6·8장 모드: 여백 10mm, 간격 6mm 고정</li>
+          <li>1장 (원본 그대로): 페이지 크기를 바꾸지 않고 그대로 이어 붙임</li>
+          <li>'하나로 합치기'로 여러 PDF를 순서대로 이어 붙일 수 있음</li>
           <li>마지막 페이지는 남은 슬라이드만 배치</li>
           <li>벡터 보존 변환 (화질 손실 없음)</li>
           <li>암호화된 PDF는 지원하지 않습니다</li>
@@ -84,7 +131,55 @@
         <p>Python 버전은 <a href="https://github.com/WBmaker2/pdf-handout-converter">GitHub 저장소</a>에서 확인할 수 있습니다.</p>
       </div>
     </div>
+
+    <footer class="site-footer">
+      <span>PDF Handout Converter</span>
+      <button type="button" id="openHistory" class="btn-quiet">업데이트 내역</button>
+    </footer>
   </main>
+
+  <div id="historyModal" class="modal" hidden>
+    <div class="modal__backdrop" data-close="1"></div>
+    <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+      <div class="modal__head">
+        <h2 id="historyTitle">업데이트 내역</h2>
+        <button type="button" id="closeHistory" class="btn-quiet">닫기</button>
+      </div>
+      <div class="modal__body">
+        <section>
+          <h3>2026-12-22</h3>
+          <ul>
+            <li>배치 옵션에 '1장 (원본 그대로)' 추가 — 페이지 크기 그대로 이어 붙이기</li>
+            <li>'하나로 합치기'로 여러 PDF를 순서대로 이어 붙이기 안내 강화</li>
+            <li>PDF 파일을 여러 개 한 번에 끌어다 놓을 수 있는 드래그 앤 드롭 입력 영역 추가</li>
+            <li>업데이트 내역 버튼 및 팝업 추가</li>
+          </ul>
+        </section>
+        <section>
+          <h3>2026-11-06</h3>
+          <ul>
+            <li>배치 옵션에 8장(2×4) 모드 추가</li>
+            <li>배치 기본값을 8장(2×4)으로 변경</li>
+          </ul>
+        </section>
+        <section>
+          <h3>2026-11-05</h3>
+          <ul>
+            <li>결과를 드래그로 순서 조정 후 하나의 PDF로 합치는 방식 추가</li>
+            <li>PDF를 여러 번 나눠 추가하고 드래그로 순서 조정 가능</li>
+          </ul>
+        </section>
+        <section>
+          <h3>2026-10-31</h3>
+          <ul>
+            <li>PDF 가로 프레젠테이션 → A4 유인물 변환기 초기 구현</li>
+            <li>2장/6장 배치 모드, 테두리·페이지 번호 옵션, 개별/ZIP 다운로드 지원</li>
+            <li>브라우저에서 바로 실행되는 클라이언트 변환 페이지 공개</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </div>
 
   <script>
     const { PDFDocument, rgb } = PDFLib;
@@ -104,7 +199,18 @@
     async function convertOne(file, n, border, numbers) {
       const bytes = await file.arrayBuffer();
       const src = await PDFDocument.load(bytes);
+      const total = src.getPageCount();
+      if (total === 0) throw new Error('슬라이드가 없습니다');
+
       const out = await PDFDocument.create();
+      if (n === 1) {
+        // 원본 그대로: 페이지 크기와 내용을 바꾸지 않고 그대로 옮깁니다.
+        const pages = await out.copyPages(src, src.getPageIndices());
+        pages.forEach((p) => out.addPage(p));
+        const outBytes = await out.save();
+        return new Blob([outBytes], { type: 'application/pdf' });
+      }
+
       const [cols, rows] = GRIDS[n];
       const margin = mmToPt(10);
       const gutter = mmToPt(6);
@@ -112,9 +218,6 @@
       const usableH = A4_H - 2 * margin;
       const cellW = (usableW - (cols - 1) * gutter) / cols;
       const cellH = (usableH - (rows - 1) * gutter) / rows;
-
-      const total = src.getPageCount();
-      if (total === 0) throw new Error('슬라이드가 없습니다');
 
       for (let i = 0; i < total; i += n) {
         const page = out.addPage([A4_W, A4_H]);
@@ -166,9 +269,12 @@
     let dragIndex = null;
     const fileList = document.getElementById('fileList');
     const fileInput = document.getElementById('files');
+    const dropzone = document.getElementById('dropzone');
+    const fileCount = document.getElementById('fileCount');
 
     function renderFileList() {
       fileList.innerHTML = '';
+      fileCount.textContent = selectedFiles.length ? `${selectedFiles.length}개 선택됨 · 끌어서 순서 변경` : '선택된 파일 없음';
       selectedFiles.forEach((f, idx) => {
         const li = document.createElement('li');
         li.draggable = true;
@@ -200,20 +306,113 @@
       });
     }
 
-    fileInput.addEventListener('change', () => {
-      const newFiles = Array.from(fileInput.files || []);
-      for (const f of newFiles) {
+    function isPdfFile(f) {
+      return f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
+    }
+
+    function addFiles(incoming) {
+      let added = 0;
+      let skipped = 0;
+      for (const f of incoming) {
+        if (!isPdfFile(f)) { skipped++; continue; }
         if (!selectedFiles.some((existing) => existing.name === f.name && existing.size === f.size && existing.lastModified === f.lastModified)) {
           selectedFiles.push(f);
+          added++;
         }
       }
       fileInput.value = '';
       renderFileList();
+      if (skipped) {
+        status.textContent = `PDF 파일만 추가할 수 있습니다 (${skipped}개 제외).`;
+        status.className = 'err';
+      } else if (added) {
+        status.textContent = `${added}개 파일 추가됨 (총 ${selectedFiles.length}개).`;
+        status.className = '';
+      }
+    }
+
+    fileInput.addEventListener('change', () => {
+      addFiles(Array.from(fileInput.files || []));
     });
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    function hasDraggedFiles(e) {
+      return !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files'));
+    }
+
+    let dragDepth = 0;
+    dropzone.addEventListener('dragenter', (e) => {
+      if (!hasDraggedFiles(e)) return;
+      e.preventDefault();
+      dragDepth++;
+      dropzone.classList.add('is-dragover');
+    });
+    dropzone.addEventListener('dragover', (e) => {
+      if (!hasDraggedFiles(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      dropzone.classList.add('is-dragover');
+    });
+    dropzone.addEventListener('dragleave', () => {
+      if (dragDepth > 0) dragDepth--;
+      if (dragDepth === 0) dropzone.classList.remove('is-dragover');
+    });
+    dropzone.addEventListener('drop', (e) => {
+      if (!hasDraggedFiles(e)) return;
+      e.preventDefault();
+      dragDepth = 0;
+      dropzone.classList.remove('is-dragover');
+      addFiles(Array.from(e.dataTransfer.files || []));
+    });
+    // 파일을 영역 밖에 떨어뜨려 브라우저가 PDF를 여는 것을 막습니다.
+    window.addEventListener('dragover', (e) => { if (hasDraggedFiles(e)) e.preventDefault(); });
+    window.addEventListener('drop', (e) => { if (hasDraggedFiles(e)) e.preventDefault(); });
+
+    // 1장(원본 그대로) 선택 시 테두리/번호 옵션 비활성화
+    const modeSelect = document.getElementById('mode');
+    const singleNote = document.getElementById('singleNote');
+    const borderInput = document.getElementById('border');
+    const numbersInput = document.getElementById('numbers');
+    const layoutOptions = document.getElementById('layoutOptions');
+    function syncModeOptions() {
+      const single = modeSelect.value === '1';
+      singleNote.hidden = !single;
+      borderInput.disabled = single;
+      numbersInput.disabled = single;
+      layoutOptions.querySelectorAll('label').forEach((label) => {
+        label.classList.toggle('is-disabled', single);
+      });
+    }
+    modeSelect.addEventListener('change', syncModeOptions);
+    syncModeOptions();
 
     document.getElementById('clearFiles').addEventListener('click', () => {
       selectedFiles = [];
       renderFileList();
+    });
+
+    // 업데이트 내역 모달
+    const historyModal = document.getElementById('historyModal');
+    const openHistory = document.getElementById('openHistory');
+    const closeHistory = document.getElementById('closeHistory');
+    function setHistoryOpen(open) {
+      historyModal.hidden = !open;
+      (open ? closeHistory : openHistory).focus();
+    }
+    openHistory.addEventListener('click', () => setHistoryOpen(true));
+    closeHistory.addEventListener('click', () => setHistoryOpen(false));
+    historyModal.addEventListener('click', (e) => {
+      if (e.target.dataset && e.target.dataset.close) setHistoryOpen(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !historyModal.hidden) setHistoryOpen(false);
     });
 
     function renderOrderList() {

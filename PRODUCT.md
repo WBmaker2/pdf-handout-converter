@@ -12,7 +12,7 @@ Primary users are instructors and teachers preparing printed handouts from prese
 
 ## Product Purpose
 
-Convert landscape presentation PDFs into A4 portrait handout PDFs (2, 6 or 8 slides per page), preserving vector quality, with optional borders and original page numbers. Success means a fast, local, lossless conversion that instructors can run without internet access.
+Convert landscape presentation PDFs into A4 portrait handout PDFs (2, 6 or 8 slides per page), or keep pages at their original size and concatenate PDFs in order (1 slide per page), preserving vector quality, with optional borders and original page numbers. Success means a fast, local, lossless conversion that instructors can run without internet access.
 
 ## Positioning
 
@@ -24,9 +24,10 @@ Runs locally via a Gradio web UI (http://127.0.0.1:7860) or as a Python library/
 
 ## Capabilities and Constraints
 
-- n_per_page: 2, 6 or 8
+- n_per_page: 1 (original size concatenation), 2, 6 or 8
 - margin_mm, gutter_mm configurable in code
-- border and show_numbers toggles
+- border and show_numbers toggles (not applied in 1-per-page mode)
+- Multiple PDFs can be merged in order into a single PDF; web UI accepts multi-file drag and drop
 - Handles empty PDFs, single slide, encrypted PDFs, portrait input, large documents
 - Must run offline/local (no external services at conversion time)
 - Gradio-based UI (Python)
