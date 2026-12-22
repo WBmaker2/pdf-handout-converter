@@ -103,9 +103,9 @@
 
         <label for="fmt">다운로드 방식</label>
         <select id="fmt">
-          <option value="individual">개별 파일</option>
-          <option value="zip">ZIP 압축</option>
-          <option value="merge">하나로 합치기 (순서대로 이어 붙이기)</option>
+          <option value="merge" selected>하나로 합치기 (순서대로 이어 붙이기)</option>
+          <option value="individual">개별 파일(원본 분리 보관)</option>
+          <option value="zip">ZIP 압축(개별 파일 묶음)</option>
         </select>
 
         <button id="convert">변환하기</button>
@@ -153,6 +153,8 @@
             <li>'하나로 합치기'로 여러 PDF를 순서대로 이어 붙이기 안내 강화</li>
             <li>PDF 파일을 여러 개 한 번에 끌어다 놓을 수 있는 드래그 앤 드롭 입력 영역 추가</li>
             <li>업데이트 내역 버튼 및 팝업 추가</li>
+            <li>'다운로드 방식' 기본값을 '하나로 합치기 (순서대로 이어 붙이기)'로 변경</li>
+            <li>'개별 파일(원본 분리 보관)', 'ZIP 압축(개별 파일 묶음)'에 괄호 설명 추가</li>
           </ul>
         </section>
         <section>

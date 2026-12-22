@@ -312,8 +312,8 @@ with gr.Blocks(title="PDF Handout Converter") as demo:
                 border = gr.Checkbox(True, label="슬라이드 테두리")
                 numbers = gr.Checkbox(True, label="원본 페이지 번호 표시")
             fmt = gr.Radio(
-                ["개별 파일", "ZIP 압축", "하나로 합치기"],
-                value="개별 파일",
+                ["하나로 합치기 (순서대로 이어 붙이기)", "개별 파일(원본 분리 보관)", "ZIP 압축(개별 파일 묶음)"],
+                value="하나로 합치기 (순서대로 이어 붙이기)",
                 label="다운로드 방식",
             )
             btn = gr.Button("변환하기", variant="primary")
